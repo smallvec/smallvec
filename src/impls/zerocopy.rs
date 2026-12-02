@@ -1,5 +1,5 @@
 use {
-    super::SmallVec,
+    crate::SmallVec,
     alloc::alloc::Global,
     zerocopy::{
         FromZeros,

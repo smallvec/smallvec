@@ -127,7 +127,7 @@ impl<Item, const INLINE: usize> RawSmallVec<Item, INLINE> {
     /// `new_capacity` must be non zero, and greater or equal to the length.
     /// Item must not be a ZST.
     ///
-    /// the allocator must be the same one the data was allocated with
+    /// The allocator must be the same one the data was allocated with.
     #[inline]
     pub unsafe fn try_grow_raw<Heap: Allocator>(
         &mut self,

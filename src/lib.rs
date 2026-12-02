@@ -7,25 +7,16 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
-#[cfg(feature = "borsh")]
-mod borsh;
 mod comparisons;
 mod conversions;
 mod error;
+mod impls;
 mod iterators;
 mod locatedlength;
 mod macros;
-#[cfg(feature = "malloc-size-of")]
-mod mallocsizeof;
 mod newrange;
 mod rawsmallvec;
 mod references;
-#[cfg(feature = "rkyv")]
-mod rkyv;
-#[cfg(feature = "serde")]
-mod serde;
-#[cfg(feature = "zerocopy")]
-mod zerocopy;
 
 #[rustfmt::ignore]
 use alloc::vec;
@@ -1748,7 +1739,7 @@ where Item: Proptest + Debug
     #[inline]
     fn arbitrary_with(args: Self::Parameters) -> Self::Strategy {
         create_vec(Item::arbitrary(), args)
-            .prop_map(|v: std::vec::Vec<Item>| SmallVec::from_iter(v.into_iter()))
+            .prop_map(|v: std::vec::Vec<Item>| SmallVec::from_iter(v))
     }
 }
 
