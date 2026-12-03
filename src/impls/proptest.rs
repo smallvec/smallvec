@@ -1,6 +1,3 @@
-#[cfg(feature = "std")]
-extern crate std;
-
 use {
     crate::SmallVec,
     alloc::alloc::Global,

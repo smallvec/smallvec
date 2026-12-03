@@ -4,6 +4,8 @@
 #![cfg_attr(feature = "nightly", feature(deref_pure_trait, dropck_eyepatch))]
 
 extern crate alloc;
+#[cfg(feature = "std")]
+extern crate std;
 
 mod comparisons;
 mod conversions;

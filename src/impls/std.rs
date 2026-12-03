@@ -1,4 +1,3 @@
-extern crate std;
 use {
     crate::SmallVec,
     core::alloc::Allocator,
