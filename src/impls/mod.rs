@@ -8,10 +8,14 @@ mod bytemuck;
 mod bytes;
 mod comparisons;
 mod conversions;
+mod core;
 #[cfg(feature = "defmt")]
 mod defmt;
+mod drop;
 #[cfg(feature = "encase")]
 mod encase;
+mod fallback;
+mod iter;
 #[cfg(feature = "malloc-size-of")]
 mod mallocsizeof;
 #[cfg(feature = "proptest")]
@@ -29,3 +33,5 @@ mod std;
 mod zerocopy;
 #[cfg(feature = "zeroize")]
 mod zeroize;
+
+pub(crate) use drop::DropDealloc;

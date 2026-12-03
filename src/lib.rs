@@ -17,7 +17,7 @@ mod rawsmallvec;
 
 #[rustfmt::ignore]
 use alloc::vec;
-#[cfg(any(feature = "internals", feature = "nightly"))]
+#[cfg(feature = "internals")]
 use smallvec_macro::syntax;
 use {
     alloc::{
@@ -29,15 +29,6 @@ use {
         alloc::{
             Allocator,
             Layout
-        },
-        fmt::{
-            Debug,
-            Formatter,
-            Result as Formatted
-        },
-        hash::{
-            Hash,
-            Hasher
         },
         iter::{
             repeat_n,
@@ -60,12 +51,11 @@ use {
             swap
         },
         slice::{
-            Iter,
-            IterMut,
             from_raw_parts,
             from_raw_parts_mut
         }
     },
+    impls::DropDealloc,
     newrange::NewRange
 };
 pub use {
@@ -88,20 +78,6 @@ pub struct SmallVec<Item, const INLINE: usize, Heap: Allocator = Global> {
     length: LocatedLength<Item>,
     raw: RawSmallVec<Item, INLINE>,
     allocator: Heap
-}
-
-unsafe impl<Item: Send, const INLINE: usize, Heap: Allocator + Send> Send
-    for SmallVec<Item, INLINE, Heap>
-{
-}
-unsafe impl<Item: Sync, const INLINE: usize, Heap: Allocator + Sync> Sync
-    for SmallVec<Item, INLINE, Heap>
-{
-}
-
-impl<Item, const INLINE: usize> Default for SmallVec<Item, INLINE, Global> {
-    #[inline(always)]
-    fn default() -> Self { Self::new() }
 }
 
 impl<Item, const INLINE: usize> SmallVec<Item, INLINE, Global> {
@@ -1322,68 +1298,6 @@ impl<Item, const INLINE: usize, Heap: Allocator + Clone> SmallVec<Item, INLINE, 
     }
 }
 
-struct DropGuard<Item> {
-    pointer: *mut Item,
-    length: usize
-}
-impl<Item> Drop for DropGuard<Item> {
-    #[inline]
-    fn drop(&mut self) {
-        unsafe {
-            slice_from_raw_parts_mut(self.pointer, self.length).drop_in_place();
-        }
-    }
-}
-
-struct DropDealloc<'valid, Heap: Allocator> {
-    pointer: NonNull<u8>,
-    size_bytes: usize,
-    align: usize,
-    allocator: &'valid Heap
-}
-
-impl<Heap: Allocator> Drop for DropDealloc<'_, Heap> {
-    #[inline]
-    fn drop(&mut self) {
-        unsafe {
-            if self.size_bytes > 0 {
-                Allocator::deallocate(
-                    self.allocator,
-                    self.pointer,
-                    Layout::from_size_align_unchecked(self.size_bytes, self.align)
-                );
-            }
-        }
-    }
-}
-
-#[cfg_attr(feature = "nightly", syntax(unsafe))]
-impl<#[cfg_attr(feature = "nightly", may_dangle)] Item, const INLINE: usize, Heap: Allocator> Drop
-    for SmallVec<Item, INLINE, Heap>
-{
-    #[inline]
-    fn drop(&mut self) {
-        let (length, spilled) = self.length.parts();
-        // SAFETY: the tag tells which member is active
-        let pointer = unsafe { self.raw.as_mut_ptr(spilled) };
-        // SAFETY: see above
-        unsafe {
-            let _drop_dealloc = if spilled {
-                let capacity = self.raw.heap.len();
-                Some(DropDealloc {
-                    pointer: NonNull::new_unchecked(pointer as *mut u8),
-                    size_bytes: capacity * size_of::<Item>(),
-                    align: align_of::<Item>(),
-                    allocator: &self.allocator
-                })
-            } else {
-                None
-            };
-            slice_from_raw_parts_mut(pointer, length).drop_in_place();
-        }
-    }
-}
-
 /// This function is used in the [`smallvec`] macro.
 /// It is recommended to use the macro instead of using this function.
 #[doc(hidden)]
@@ -1398,244 +1312,5 @@ pub fn from_elem<Item: Clone, const INLINE: usize>(
         vec![elem; n].into()
     } else {
         unsafe { SmallVec::<Item, INLINE>::from_elem_fallback(elem, n) }
-    }
-}
-
-/// Fallback functions for various specialized methods. These are kept in
-/// a separate implementation block for easy access whenever specialization is
-/// disabled.
-impl<Item, const INLINE: usize> SmallVec<Item, INLINE, Global> {
-    /// Creates a `Smallvec` value where `elem` is repeated `n` times.
-    /// This will use the inline storage, not the heap.
-    ///
-    /// # Safety
-    ///
-    /// The caller must ensure that `n <= Self::inline_size()`.
-    unsafe fn from_elem_fallback(elem: Item, n: usize) -> Self
-    where Item: Clone {
-        let mut result = Self::new();
-
-        if n > 0 {
-            let pointer = result.raw.as_mut_ptr_inline();
-            let mut guard = DropGuard {
-                pointer,
-                length: 0
-            };
-
-            // SAFETY: The caller ensures that the first `n`
-            // is smaller than the inline size.
-            unsafe {
-                for i in 0..(n - 1) {
-                    pointer.add(i).write(elem.clone());
-                    guard.length += 1;
-                }
-                _ = ManuallyDrop::new(guard);
-                pointer.add(n - 1).write(elem);
-            }
-        }
-
-        // SAFETY: The first `n` elements of the vector
-        // have been initialized in the loop above.
-        unsafe {
-            result.set_len(n);
-        }
-
-        result
-    }
-
-    fn from_iter_fallback<I>(iter: I) -> Self
-    where I: Iterator<Item = Item> {
-        let (size, _) = iter.size_hint();
-        let mut v = Self::with_capacity(size);
-        v.extend_fallback(iter);
-        v
-    }
-
-    /// Creates a `SmallVec` value based on the contents of `slice`.
-    /// This will use the inline storage, not the heap.
-    ///
-    /// # Safety
-    ///
-    /// The caller must ensure that `slice.len() <= Self::inline_size()`.
-    unsafe fn from_slice_fallback(slice: &[Item]) -> Self
-    where Item: Clone {
-        let mut v = Self::new();
-
-        let source = slice.as_ptr();
-        let length = slice.len();
-        let destination = v.as_mut_ptr();
-
-        // SAFETY: The caller ensures that the slice length is smaller
-        // than or equal to the inline length.
-        unsafe {
-            let mut guard = DropGuard {
-                pointer: destination,
-                length: 0
-            };
-            for i in 0..length {
-                let val = (*source.add(i)).clone();
-                destination.add(i).write(val);
-                guard.length += 1;
-            }
-            _ = ManuallyDrop::new(guard);
-        }
-
-        // SAFETY: The elements were initialized in the loop above.
-        unsafe {
-            v.set_len(length);
-        }
-
-        v
-    }
-}
-
-impl<Item, const INLINE: usize, Heap: Allocator> SmallVec<Item, INLINE, Heap> {
-    fn extend_fallback<I>(&mut self, iter: I)
-    where I: IntoIterator<Item = Item> {
-        let mut iterator = iter.into_iter();
-        while let Some(element) = iterator.next() {
-            let length = self.len();
-            if length == self.capacity() {
-                let (lower, _) = iterator.size_hint();
-                self.reserve(lower.saturating_add(1));
-            }
-            unsafe {
-                self.as_mut_ptr().add(length).write(element);
-                // Since next() executes user code which can panic we have to
-                // bump the length after each step.
-                // NB can't overflow since we would have had to alloc the
-                // address space
-                self.length.add(1);
-            }
-        }
-    }
-
-    /// Main worker for [`extend_from_within`].
-    ///
-    /// # Safety
-    ///
-    /// * The length of the vector is larger than or equal to `source.len()`.
-    /// * The spare capacity of the vector is larger than or equal to
-    ///   `source.len()`.
-    ///
-    /// [`extend_from_within`]: SmallVec::extend_from_within
-    unsafe fn extend_from_within_fallback(&mut self, source: Range<usize>)
-    where Item: Clone {
-        let old_len = self.len();
-
-        let start = source.start;
-        let length = source.len();
-
-        // SAFETY: The caller ensures that the vector has spare capacity
-        // for at least `source.len()` elements. This implies that the loop
-        // operates on valid memory.
-        unsafe {
-            let pointer = self.as_mut_ptr();
-            let destination = pointer.add(old_len);
-            let source = pointer.add(start);
-
-            let mut guard = DropGuard {
-                pointer: destination,
-                length: 0
-            };
-            for i in 0..length {
-                let val = (*source.add(i)).clone();
-                destination.add(i).write(val);
-                guard.length += 1;
-            }
-            _ = ManuallyDrop::new(guard);
-        }
-
-        // SAFETY: The elements were initialized in the loop above.
-        unsafe {
-            self.length.add(length);
-        }
-    }
-
-    fn clone_from_fallback(&mut self, source: &[Item])
-    where Item: Clone {
-        // Inspired from `impl Clone for Vec`.
-
-        // Drop anything that will not be overwritten.
-        self.truncate(source.len());
-
-        // SAFETY: self.length <= other.length due to the truncate above, so the
-        // slices here are always in-bounds.
-        let (init, tail) = unsafe { source.split_at_unchecked(self.len()) };
-
-        // Reuse the contained values' allocations/resources.
-        self.clone_from_slice(init);
-        self.extend(tail.iter().cloned());
-    }
-}
-
-impl<Item: Clone, const INLINE: usize, Heap: Allocator + Clone> Clone
-    for SmallVec<Item, INLINE, Heap>
-{
-    #[inline]
-    fn clone(&self) -> SmallVec<Item, INLINE, Heap> {
-        let mut vec = SmallVec {
-            length: LocatedLength::new(0, false),
-            raw: RawSmallVec::new(),
-            allocator: self.allocator.clone()
-        };
-
-        vec.extend(self);
-
-        vec
-    }
-
-    #[inline(always)]
-    fn clone_from(&mut self, source: &Self) { self.clone_from_fallback(source); }
-}
-
-impl<Item, const INLINE: usize, Heap: Allocator> Extend<Item> for SmallVec<Item, INLINE, Heap> {
-    #[inline(always)]
-    fn extend<I: IntoIterator<Item = Item>>(&mut self, iter: I) { self.extend_fallback(iter); }
-}
-
-impl<'valid, Item: Clone + 'valid, const INLINE: usize, Heap: Allocator> Extend<&'valid Item>
-    for SmallVec<Item, INLINE, Heap>
-{
-    #[inline(always)]
-    fn extend<I: IntoIterator<Item = &'valid Item>>(&mut self, iter: I) {
-        self.extend_fallback(iter.into_iter().cloned());
-    }
-}
-
-impl<Item, const INLINE: usize> FromIterator<Item> for SmallVec<Item, INLINE, Global> {
-    #[inline(always)]
-    fn from_iter<I: IntoIterator<Item = Item>>(iter: I) -> Self {
-        Self::from_iter_fallback(iter.into_iter())
-    }
-}
-
-impl<'valid, Item, const INLINE: usize, Heap: Allocator> IntoIterator
-    for &'valid SmallVec<Item, INLINE, Heap>
-{
-    type IntoIter = Iter<'valid, Item>;
-    type Item = &'valid Item;
-
-    #[inline(always)]
-    fn into_iter(self) -> Self::IntoIter { self.iter() }
-}
-
-impl<'valid, Item, const INLINE: usize, Heap: Allocator> IntoIterator
-    for &'valid mut SmallVec<Item, INLINE, Heap>
-{
-    type IntoIter = IterMut<'valid, Item>;
-    type Item = &'valid mut Item;
-
-    #[inline(always)]
-    fn into_iter(self) -> Self::IntoIter { self.iter_mut() }
-}
-
-impl<Item: Hash, const INLINE: usize, Heap: Allocator> Hash for SmallVec<Item, INLINE, Heap> {
-    fn hash<H: Hasher>(&self, state: &mut H) { self.as_ref().hash(state) }
-}
-
-impl<Item: Debug, const INLINE: usize, Heap: Allocator> Debug for SmallVec<Item, INLINE, Heap> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Formatted {
-        f.debug_list().entries(self.iter()).finish()
     }
 }
