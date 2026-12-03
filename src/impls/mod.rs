@@ -6,6 +6,8 @@ mod borsh;
 mod bytemuck;
 #[cfg(feature = "bytes")]
 mod bytes;
+mod comparisons;
+mod conversions;
 #[cfg(feature = "defmt")]
 mod defmt;
 #[cfg(feature = "encase")]
@@ -14,6 +16,7 @@ mod encase;
 mod mallocsizeof;
 #[cfg(feature = "proptest")]
 mod proptest;
+mod references;
 #[cfg(feature = "rkyv")]
 mod rkyv;
 #[cfg(feature = "schemars")]

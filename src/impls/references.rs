@@ -3,7 +3,7 @@ use core::ops::DerefPure as Pure;
 #[cfg(feature = "stable-deref")]
 use stable_deref_trait::StableDeref;
 use {
-    super::SmallVec,
+    crate::SmallVec,
     core::{
         alloc::Allocator,
         borrow::{

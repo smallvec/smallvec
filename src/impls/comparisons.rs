@@ -19,7 +19,7 @@ use tinyvec::{
     TinyVec
 };
 use {
-    super::SmallVec,
+    crate::SmallVec,
     alloc::{
         alloc::Allocator,
         borrow::Cow,

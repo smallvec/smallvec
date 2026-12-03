@@ -7,8 +7,6 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
-mod comparisons;
-mod conversions;
 mod error;
 mod impls;
 mod iterators;
@@ -16,7 +14,6 @@ mod locatedlength;
 mod macros;
 mod newrange;
 mod rawsmallvec;
-mod references;
 
 #[rustfmt::ignore]
 use alloc::vec;

@@ -13,7 +13,7 @@ use tinyvec::{
     TinyVec
 };
 use {
-    super::{
+    crate::{
         SmallVec,
         locatedlength::LocatedLength,
         rawsmallvec::RawSmallVec
