@@ -13,11 +13,9 @@ impl<Item, const INLINE: usize, Heap: Allocator> MallocShallowSizeOf
 {
     #[inline]
     fn shallow_size_of(&self, ops: &mut MallocSizeOfOps) -> usize {
-        if self.spilled() {
-            unsafe { ops.malloc_size_of(self.as_ptr()) }
-        } else {
-            Default::default()
-        }
+        self.spilled()
+            .then(|| unsafe { ops.malloc_size_of(self.as_ptr()) })
+            .unwrap_or_default()
     }
 }
 
