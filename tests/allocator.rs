@@ -88,7 +88,10 @@ fn layouts_stay_consistent<Item: Make, const N: usize>() {
 
     alloc.assert_balanced();
     let (_allocations, grows, shrinks, _deallocations) = alloc.counts();
-    assert!(grows > 0 && shrinks > 0, "the scenario must exercise grow and shrink");
+    assert!(
+        grows > 0 && shrinks > 0,
+        "the scenario must exercise grow and shrink"
+    );
 }
 
 #[test]
@@ -124,7 +127,9 @@ fn leak_into_a_borrowed_allocator() {
 fn assert_allocation_error<Value>(result: Result<Value, SmallVecError>) {
     match result {
         Err(SmallVecError::AllocationError(layout)) => assert!(layout.size() > 0),
-        Err(SmallVecError::CapacityOverflow) => panic!("expected AllocationError, got CapacityOverflow"),
+        Err(SmallVecError::CapacityOverflow) => {
+            panic!("expected AllocationError, got CapacityOverflow")
+        }
         Ok(_) => panic!("expected AllocationError, the allocation succeeded")
     }
 }
@@ -218,7 +223,9 @@ fn failed_allocation_leaves_a_spilled_vec_unchanged() {
 fn try_with_capacity_in_reports_allocation_errors() {
     let alloc = Counting::new();
     alloc.fail_next();
-    assert_allocation_error(SmallVec::<u32, 2, &Counting>::try_with_capacity_in(10, &alloc));
+    assert_allocation_error(SmallVec::<u32, 2, &Counting>::try_with_capacity_in(
+        10, &alloc
+    ));
     assert_eq!(alloc.live(), 0);
 
     // A capacity that fits inline never asks the allocator.
