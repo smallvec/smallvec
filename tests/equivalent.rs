@@ -103,15 +103,15 @@ macro_rules! cow_owned {
 }
 
 fn every_right_hand_type<const N: usize>(small: &SmallVec<i32, N>) {
-    all_cases!(left *small, slice_ref);
-    all_cases!(left *small, slice_mut);
-    all_cases!(both *small, array);
-    all_cases!(both *small, array_ref);
-    all_cases!(both *small, array_mut);
-    all_cases!(both *small, vector);
-    all_cases!(both *small, boxed);
-    all_cases!(both *small, cow_borrowed);
-    all_cases!(both *small, cow_owned);
+    all_cases!(left * small, slice_ref);
+    all_cases!(left * small, slice_mut);
+    all_cases!(both * small, array);
+    all_cases!(both * small, array_ref);
+    all_cases!(both * small, array_mut);
+    all_cases!(both * small, vector);
+    all_cases!(both * small, boxed);
+    all_cases!(both * small, cow_borrowed);
+    all_cases!(both * small, cow_owned);
 }
 
 #[test]
@@ -129,8 +129,14 @@ fn equivalent_and_comparable_against_every_right_hand_type() {
 fn comparable_first_difference_beats_length() {
     let small = SmallVec::<i32, 4>::from([1, 9]);
     assert_eq!(small.compare(&[1, 2, 3][..]), Greater);
-    assert_eq!(SmallVec::<i32, 4>::from([1, 2]).compare(&[1, 2, 3][..]), Less);
-    assert_eq!(SmallVec::<i32, 4>::from([1, 2, 3]).compare(&[1, 2][..]), Greater);
+    assert_eq!(
+        SmallVec::<i32, 4>::from([1, 2]).compare(&[1, 2, 3][..]),
+        Less
+    );
+    assert_eq!(
+        SmallVec::<i32, 4>::from([1, 2, 3]).compare(&[1, 2][..]),
+        Greater
+    );
     let empty: &[i32] = &[];
     assert_eq!(SmallVec::<i32, 4>::new().compare(empty), Equal);
     assert_eq!(SmallVec::<i32, 4>::new().compare(&[0][..]), Less);
