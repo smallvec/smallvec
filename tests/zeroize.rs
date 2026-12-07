@@ -129,7 +129,11 @@ fn zeroize_calls_item_zeroize_inline() {
     assert!(v.is_empty());
     assert_zeroized_then_dropped_once(&events.borrow(), 3);
     drop(v);
-    assert_eq!(events.borrow().len(), 6, "dropping the emptied vec drops nothing");
+    assert_eq!(
+        events.borrow().len(),
+        6,
+        "dropping the emptied vec drops nothing"
+    );
 }
 
 // FAILS on current main, for the same reason.
