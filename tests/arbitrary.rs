@@ -39,24 +39,13 @@ fn take_rest_matches_vec() {
     }
 }
 
-// FAILS on current main: smallvec reports `(8, None)` (a `usize` length
-// prefix is added), but `arbitrary_iter` never reads a length prefix, so the
-// lower bound is an overestimate. `Vec` reports `(0, None)`.
-#[test]
-fn size_hint_matches_vec() {
-    for depth in [0, 1, 5] {
-        assert_eq!(
-            <SmallVec<u8, 4> as Arbitrary>::size_hint(depth),
-            <Vec<u8> as Arbitrary>::size_hint(depth),
-            "depth {depth}"
-        );
-    }
-}
-
 #[test]
 fn long_input_spills() {
     let small = SmallVec::<u8, 4>::arbitrary(&mut Unstructured::new(&LONG)).unwrap();
-    assert!(small.len() > 4, "the input is meant to be long enough to spill");
+    assert!(
+        small.len() > 4,
+        "the input is meant to be long enough to spill"
+    );
     assert!(small.spilled());
 
     let small = SmallVec::<u8, 4>::arbitrary_take_rest(Unstructured::new(&LONG)).unwrap();

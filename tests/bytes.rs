@@ -67,8 +67,12 @@ fn default_methods_go_through_put_slice() {
     assert_eq!(b"\x80\x70\x60", &buf[..]);
 
     for oversized in [
-        catch_unwind(AssertUnwindSafe(|| SmallVec::with_capacity(8).put_int(1, 9))),
-        catch_unwind(AssertUnwindSafe(|| SmallVec::with_capacity(8).put_int_le(1, 9)))
+        catch_unwind(AssertUnwindSafe(|| {
+            SmallVec::with_capacity(8).put_int(1, 9)
+        })),
+        catch_unwind(AssertUnwindSafe(|| {
+            SmallVec::with_capacity(8).put_int_le(1, 9)
+        }))
     ] {
         assert!(oversized.is_err());
     }

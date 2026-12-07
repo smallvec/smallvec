@@ -86,7 +86,11 @@ fn early_exit_drops_the_rest_exactly_once() {
         let found = v.find_any(|item| item.id == 2);
         assert_eq!(found.as_ref().map(|item| item.id), Some(2));
         drop(found);
-        assert_eq!(drops.load(Ordering::SeqCst), count, "find_any, {count} items");
+        assert_eq!(
+            drops.load(Ordering::SeqCst),
+            count,
+            "find_any, {count} items"
+        );
     }
 }
 
