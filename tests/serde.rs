@@ -74,7 +74,8 @@ impl<'de> SeqAccess<'de> for Hinted {
             return Ok(None);
         }
         self.yielded += 1;
-        seed.deserialize(U8Deserializer::new(self.yielded)).map(Some)
+        seed.deserialize(U8Deserializer::new(self.yielded))
+            .map(Some)
     }
 
     fn size_hint(&self) -> Option<usize> { self.hint }
@@ -106,7 +107,11 @@ fn size_hint_of_usize_max_is_not_trusted() {
     let vec = deserialize_with_hint(Some(usize::MAX))
         .expect("a valid two-element sequence must deserialize whatever its size_hint says");
     assert_eq!(vec.as_ref(), [1, 2]);
-    assert!(vec.capacity() <= 1 << 20, "reserved {} bytes", vec.capacity());
+    assert!(
+        vec.capacity() <= 1 << 20,
+        "reserved {} bytes",
+        vec.capacity()
+    );
 }
 
 // FAILS on current main. A large hint that does not overflow makes the
@@ -117,5 +122,9 @@ fn huge_size_hint_is_not_reserved() {
     let vec = deserialize_with_hint(Some(1 << 40))
         .expect("a valid two-element sequence must deserialize whatever its size_hint says");
     assert_eq!(vec.as_ref(), [1, 2]);
-    assert!(vec.capacity() <= 1 << 20, "reserved {} bytes", vec.capacity());
+    assert!(
+        vec.capacity() <= 1 << 20,
+        "reserved {} bytes",
+        vec.capacity()
+    );
 }
