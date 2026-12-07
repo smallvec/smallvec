@@ -106,9 +106,9 @@ fn layouts_are_consistent() {
 #[test]
 fn leak_into_a_borrowed_allocator() {
     let alloc = Counting::new();
-    let mut v: SmallVec<Big, 0, &Counting> = SmallVec::new_in(&alloc);
+    let mut v: SmallVec<Big, 0, &Counting> = SmallVec::with_capacity_in(5, &alloc);
     v.extend((0..5).map(Big::make));
-    let capacity = v.capacity();
+    assert_eq!(v.capacity(), 5);
 
     let leaked: &mut [Big] = v.leak();
     assert_eq!(leaked.len(), 5);
@@ -118,7 +118,7 @@ fn leak_into_a_borrowed_allocator() {
     let pointer = NonNull::new(leaked.as_mut_ptr()).unwrap().cast::<u8>();
     // SAFETY: the block was allocated by `alloc` with exactly this layout and
     // `Big` has no destructor.
-    unsafe { alloc.deallocate(pointer, Layout::array::<Big>(capacity).unwrap()) };
+    unsafe { alloc.deallocate(pointer, Layout::array::<Big>(5).unwrap()) };
     alloc.assert_balanced();
 }
 
