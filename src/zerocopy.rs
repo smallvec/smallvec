@@ -31,12 +31,13 @@ unsafe impl<Item, const INLINE: usize> FromZeros for SmallVec<Item, INLINE, Glob
 
     #[inline]
     fn zero(&mut self) {
-          // Replacing with an empty inline vec runs `Drop` on the old value, which
-        // drops every item and frees the heap buffer if it had spilled.
+        // Replacing with an empty inline vec runs `Drop` on the old value,
+        // which drops every item and frees the heap buffer if it had spilled.
         *self = Self::new();
-        // SAFETY: all-zero bit pattern is valid empty inline state and old value is already
-        // dropped, so overwriting it without a destructor is fine. This also zeroes inline buffer,
-        // which `Self::new()` leaves uninit.
+        // SAFETY: all-zero bit pattern is valid empty inline state and old
+        // value is already dropped, so overwriting it without a destructor is
+        // fine. This also zeroes inline buffer, which `Self::new()` leaves
+        // uninit.
         unsafe { core::ptr::write_bytes(self, 0, 1) };
     }
 }

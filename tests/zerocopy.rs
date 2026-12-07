@@ -110,7 +110,10 @@ fn assert_rejects_arbitrary_bytes<Vector: TryFromBytes>() {
     let size = size_of::<Vector>();
 
     let zeros = vec![0u8; size];
-    assert!(Vector::try_read_from_bytes(&zeros).is_err(), "all-zero bytes");
+    assert!(
+        Vector::try_read_from_bytes(&zeros).is_err(),
+        "all-zero bytes"
+    );
 
     let pattern: Vec<u8> = (0..size)
         .map(|index| (index as u8).wrapping_mul(37).wrapping_add(1))
@@ -142,7 +145,11 @@ fn zero_spilled_drops_items() {
 
     v.zero();
 
-    assert_eq!(log.sorted_drops(), [0, 1, 2, 3, 4], "zero() must drop every item once");
+    assert_eq!(
+        log.sorted_drops(),
+        [0, 1, 2, 3, 4],
+        "zero() must drop every item once"
+    );
     assert!(v.is_empty());
     assert!(!v.spilled());
 
