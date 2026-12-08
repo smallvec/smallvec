@@ -69,7 +69,7 @@ where
         let unvisited =
             unsafe { from_raw_parts(self.vec.as_ptr().add(self.idx), self.end - self.idx) };
 
-        dewrite!(fmt, "ExtractIf({=[?]})", self.unvisited);
+        dewrite!(fmt, "ExtractIf({=[?]})", unvisited);
     }
 }
 
