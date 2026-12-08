@@ -657,13 +657,13 @@ impl<Item, const INLINE: usize, Heap: Allocator> SmallVec<Item, INLINE, Heap> {
                         self.raw.as_mut_ptr_inline(),
                         length
                     );
+                    self.length.set_location::<false>();
                     drop(DeallocateGuard {
                         pointer: pointer.cast(),
                         size_bytes: pointer.len() * size_of::<Item>(),
                         align: align_of::<Item>(),
                         allocator: &self.allocator
                     });
-                    self.length.set_location::<false>();
                 }
             }
             Ok(())
