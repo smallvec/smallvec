@@ -38,7 +38,7 @@ unsafe impl<Item, const INLINE: usize> FromZeros for SmallVec<Item, INLINE, Glob
         // value is already dropped, so overwriting it without a destructor is
         // fine. This also zeroes inline buffer, which `Self::new()` leaves
         // uninit.
-        unsafe { core::ptr::write_bytes(self, 0, 1) };
+        unsafe { core::ptr::write_bytes(&mut self.raw.inline, 0, 1) };
     }
 }
 

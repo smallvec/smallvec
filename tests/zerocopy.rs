@@ -48,14 +48,11 @@ fn zero_method() {
     assert_eq!(v.len(), 6);
 
     v.zero();
+
     assert!(v.is_empty());
     assert!(!v.spilled());
     assert_eq!(v.len(), 0);
-
-    let bytes = unsafe {
-        core::slice::from_raw_parts((&raw const v).cast::<u8>(), core::mem::size_of_val(&v))
-    };
-    assert!(bytes.iter().all(|&b| b == 0));
+    assert_eq!(<SmallVec<u8, 8> as AsRef<[u8]>>::as_ref(&v), &[]);
 }
 
 #[test]
