@@ -323,8 +323,8 @@ impl<Item, const INLINE: usize> SmallVec<Item, INLINE, Global> {
     /// - The first `length.len()` elements of the active buffer are
     ///   initialized, and `length.len()` does not exceed its capacity.
     /// - If `length.is_spilled()`, the capacity is greater than `INLINE` and
-    ///   the pointer was allocated by `Global` with
-    ///   `Layout::array::<Item>(capacity)`.
+    ///   `raw.heap` points to a block of memory currently allocated by `Global`
+    ///   with `Layout::array::<Item>(capacity)`.
     /// - The parts are not used again afterwards.
     #[inline(always)]
     #[cfg(feature = "internals")]
@@ -1264,7 +1264,7 @@ impl<Item, const INLINE: usize, Heap: Allocator> SmallVec<Item, INLINE, Heap> {
     /// # Safety
     ///
     /// Same contract as [`SmallVec::parts`], except that a heap buffer
-    /// must have been allocated by `allocator` (or an equivalent one).
+    /// must be currently allocated by `allocator` (or an equivalent one).
     #[inline]
     #[cfg(feature = "internals")]
     pub unsafe fn parts_in(
