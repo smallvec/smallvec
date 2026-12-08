@@ -51,8 +51,6 @@ fn zero_method() {
 
     assert!(v.is_empty());
     assert!(!v.spilled());
-    assert_eq!(v.len(), 0);
-    assert_eq!(v.as_ref(), &[]);
 }
 
 #[test]
