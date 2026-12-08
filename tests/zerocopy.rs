@@ -52,7 +52,7 @@ fn zero_method() {
     assert!(v.is_empty());
     assert!(!v.spilled());
     assert_eq!(v.len(), 0);
-    assert_eq!(<SmallVec<u8, 8> as AsRef<[u8]>>::as_ref(&v), &[]);
+    assert_eq!(v.as_ref(), &[]);
 }
 
 #[test]
