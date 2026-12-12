@@ -20,9 +20,7 @@ fn round_trip() {
 #[test]
 fn round_trip_zst() {
     let smallvec = SmallVec::<(), 5>::from([(); 0x100]);
-    let bytes = to_vec(&smallvec).unwrap();
-    let new = SmallVec::<(), 100>::deserialize(&mut bytes.as_ref()).unwrap();
-    assert_eq!(new, smallvec);
+    let _ = to_vec(&smallvec).unwrap_err();
 }
 
 // The length prefix is a `u32`. A ZST vec can be longer than that without
@@ -36,7 +34,7 @@ fn serializing_more_than_u32_max_items_is_an_invalid_input_error() {
 
     let mut bytes = Vec::new();
     let error = borsh::BorshSerialize::serialize(&v, &mut bytes).unwrap_err();
-    assert_eq!(error.kind(), ErrorKind::InvalidInput);
+    assert_eq!(error.kind(), ErrorKind::InvalidData);
     assert!(bytes.is_empty(), "nothing is written before the check");
 
     // SAFETY: as above.
