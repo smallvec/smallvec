@@ -32,6 +32,11 @@ impl<Item: BorshSerialize, const INLINE: usize, Heap: Allocator> BorshSerialize
 {
     #[inline]
     fn serialize<Writer: Write>(&self, writer: &mut Writer) -> Serial<()> {
+        const {
+            if size_of::<Item>() == 0 {
+                panic!("Cannot serialize a ZST")
+            }
+        }
         TryInto::<u32>::try_into(self.len())
             .map_err(|_| {
                 Error::new(
@@ -54,6 +59,11 @@ impl<Item: BorshDeserialize, const INLINE: usize> BorshDeserialize
 {
     #[inline]
     fn deserialize_reader<Reader: Read>(reader: &mut Reader) -> Serial<Self> {
+        const {
+            if size_of::<Item>() == 0 {
+                panic!("Cannot deserialize a ZST")
+            }
+        }
         let length = u32::deserialize_reader(reader)?;
         repeat_with(|| Item::deserialize_reader(reader))
             .take(length.try_into().map_err(|_| Error::new(
