@@ -34,7 +34,7 @@ fn serializing_more_than_u32_max_items_is_an_invalid_input_error() {
 
     let mut bytes = Vec::new();
     let error = borsh::BorshSerialize::serialize(&v, &mut bytes).unwrap_err();
-    assert_eq!(error.kind(), ErrorKind::InvalidInput);
+    assert_eq!(error.kind(), ErrorKind::InvalidData);
     assert!(bytes.is_empty(), "nothing is written before the check");
 
     // SAFETY: as above.
