@@ -32,10 +32,10 @@ impl<Item: BorshSerialize, const INLINE: usize, Heap: Allocator> BorshSerialize
 {
     #[inline]
     fn serialize<Writer: Write>(&self, writer: &mut Writer) -> Serial<()> {
-        const {
-            assert!(size_of::<Item>() != 0, "Cannot serialize a ZST")
-        }
-        TryInto::<u32>::try_into(self.len())
+        if size_of::<Item>() == 0 {
+            Err(Error::new(ErrorKind::InvalidData, "Cannot serialize a ZST"))
+        } else {
+            TryInto::<u32>::try_into(self.len())
             .map_err(|_| {
                 Error::new(
                     ErrorKind::InvalidInput,
@@ -49,6 +49,7 @@ impl<Item: BorshSerialize, const INLINE: usize, Heap: Allocator> BorshSerialize
                 }
                 Ok(())
             })
+        }
     }
 }
 
@@ -57,16 +58,17 @@ impl<Item: BorshDeserialize, const INLINE: usize> BorshDeserialize
 {
     #[inline]
     fn deserialize_reader<Reader: Read>(reader: &mut Reader) -> Serial<Self> {
-        const {
-            assert!(size_of::<Item>() != 0, "Cannot deserialize a ZST")
-        }
-        let length = u32::deserialize_reader(reader)?;
-        repeat_with(|| Item::deserialize_reader(reader))
+        if size_of::<Item>() == 0 {
+            Err(Error::new(ErrorKind::InvalidData, "Cannot deserialize a ZST"))
+        } else {
+            let length = u32::deserialize_reader(reader)?;
+            repeat_with(|| Item::deserialize_reader(reader))
             .take(length.try_into().map_err(|_| Error::new(
                 ErrorKind::OutOfMemory,
                 "Cannot deserialize a sequence with more than usize::MAX elements in this machine"
             ))?)
             .collect()
+        }
     }
 }
 
