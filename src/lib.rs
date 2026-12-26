@@ -1729,63 +1729,41 @@ impl<#[cfg_attr(feature = "nightly", may_dangle)] Item, const INLINE: usize, Hea
     }
 }
 
-/// This function is used in the [`smallvec`] macro.
-/// It is recommended to use the macro instead of using this function.
-#[doc(hidden)]
-#[track_caller]
-#[inline]
-pub fn from_elem<Item: Clone, const INLINE: usize>(
-    elem: Item,
-    n: usize
-) -> SmallVec<Item, INLINE, Global> {
-    if n > SmallVec::<Item, INLINE>::inline_size() {
-        // Standard Rust vectors are already specialized.
-        vec![elem; n].into()
-    } else {
-        unsafe { SmallVec::<Item, INLINE>::from_elem_fallback(elem, n) }
-    }
-}
-
 /// Fallback functions for various specialized methods. These are kept in
 /// a separate implementation block for easy access whenever specialization is
 /// disabled.
 impl<Item, const INLINE: usize> SmallVec<Item, INLINE, Global> {
     /// Creates a `Smallvec` value where `elem` is repeated `n` times.
-    /// This will use the inline storage, not the heap.
-    ///
-    /// # Safety
-    ///
-    /// The caller must ensure that `n <= Self::inline_size()`.
-    unsafe fn from_elem_fallback(elem: Item, n: usize) -> Self
+    #[track_caller]
+    #[inline]
+    pub fn from_elem(elem: Item, n: usize) -> SmallVec<Item, INLINE, Global>
     where Item: Clone {
-        let mut result = Self::new();
-
-        if n > 0 {
-            let pointer = result.raw.as_mut_ptr_inline();
-            let mut guard = DropGuard {
-                pointer,
-                length: 0
-            };
-
-            // SAFETY: The caller ensures that the first `n`
-            // is smaller than the inline size.
-            unsafe {
-                for i in 0..(n - 1) {
-                    pointer.add(i).write(elem.clone());
+        if n > SmallVec::<Item, INLINE>::inline_size() {
+            // Standard Rust vectors are already specialized.
+            vec![elem; n].into()
+        } else {
+            let mut result = SmallVec::new();
+            if n > 0 {
+                let pointer: *mut Item = result.raw.as_mut_ptr_inline();
+                let mut guard = DropGuard {
+                    pointer,
+                    length: 0
+                };
+                for index in 0..(n - 1) {
+                    // SAFETY: pointer + index is guaranteed to be in inline
+                    // size
+                    unsafe { pointer.add(index).write(elem.clone()) };
                     guard.length += 1;
                 }
                 _ = ManuallyDrop::new(guard);
-                pointer.add(n - 1).write(elem);
+                // SAFETY: the last value is also within inline capacity
+                unsafe {
+                    pointer.add(n - 1).write(elem);
+                    result.set_len(n);
+                }
             }
+            result
         }
-
-        // SAFETY: The first `n` elements of the vector
-        // have been initialized in the loop above.
-        unsafe {
-            result.set_len(n);
-        }
-
-        result
     }
 
     fn from_iter_fallback<I>(iter: I) -> Self
