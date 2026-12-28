@@ -538,3 +538,15 @@ fn pushes_double_the_capacity() {
     }
     assert_eq!(capacities, [0, 1, 2, 4, 8, 16]);
 }
+
+#[test]
+fn default_uses_the_allocators_default() {
+    // `Counting` is `Default`, so a `SmallVec` using it is too, like
+    // `Vec<Item, Heap>` where `Heap: Allocator + Default`.
+    let mut v: SmallVec<u8, 2, Counting> = SmallVec::default();
+    assert!(v.is_empty());
+    assert!(!v.spilled());
+    v.extend(0..10);
+    assert!(v.spilled());
+    assert_eq!(&v[..], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+}

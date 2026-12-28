@@ -17,6 +17,7 @@ use {
             Formatter,
             Result as Format
         },
+        iter::FusedIterator,
         slice::Iter
     }
 };
@@ -61,6 +62,11 @@ impl<Iterable: Iterator, const INLINE: usize, Heap: Allocator> DoubleEndedIterat
 }
 
 impl<Iterable: Iterator, const INLINE: usize, Heap: Allocator> ExactSizeIterator
+    for Splice<'_, Iterable, INLINE, Heap>
+{
+}
+
+impl<Iterable: Iterator, const INLINE: usize, Heap: Allocator> FusedIterator
     for Splice<'_, Iterable, INLINE, Heap>
 {
 }

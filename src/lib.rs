@@ -192,9 +192,11 @@ unsafe impl<Item: Sync, const INLINE: usize, Heap: Allocator + Sync> Sync
 {
 }
 
-impl<Item, const INLINE: usize> Default for SmallVec<Item, INLINE, Global> {
+impl<Item, const INLINE: usize, Heap: Allocator + Default> Default
+    for SmallVec<Item, INLINE, Heap>
+{
     #[inline(always)]
-    fn default() -> Self { Self::new() }
+    fn default() -> Self { Self::new_in(Heap::default()) }
 }
 
 impl<Item, const INLINE: usize> SmallVec<Item, INLINE, Global> {

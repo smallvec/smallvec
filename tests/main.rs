@@ -1260,3 +1260,29 @@ fn from_elem_unwind() {
     }
     SmallVec::<X, 12>::from_elem(X, 10);
 }
+
+#[test]
+fn extract_if_and_splice_are_fused() {
+    use core::iter::FusedIterator;
+
+    fn assert_fused<Iter: FusedIterator>(_: &Iter) {}
+
+    let mut v: SmallVec<i32, 4> = SmallVec::from([1, 2, 3]);
+    let mut extract = v.extract_if(.., |x| *x % 2 == 0);
+    assert_fused(&extract);
+    assert_eq!(extract.next(), Some(2));
+    assert_eq!(extract.next(), None);
+    assert_eq!(extract.next(), None);
+    drop(extract);
+    assert_eq!(&v[..], [1, 3]);
+
+    let mut splice = v.splice(.., [9]);
+    assert_fused(&splice);
+    assert_eq!(splice.next(), Some(1));
+    assert_eq!(splice.next(), Some(3));
+    assert_eq!(splice.next(), None);
+    assert_eq!(splice.next(), None);
+    assert_eq!(splice.next_back(), None);
+    drop(splice);
+    assert_eq!(&v[..], [9]);
+}
