@@ -120,7 +120,7 @@ fn main() {
 > amount of elements usually, but is fundamentally unbounded. However,
 > improvements are best shown in cases such as above, where it potentially
 > reduces the amount of allocations from scaling with
-> `Ω(log2(n) + log2(m))` to simply `Ω(log2(n))`. The extra cost it incurrs
+> `Ω(log2(n) + log2(m))` to simply `Ω(log2(n))`. The extra cost it incurs
 > is a fixed `O(1)` overhead in common operations.
 >
 > Note that you can't increase the inline capacity of SmallVec arbitrarily
