@@ -178,6 +178,23 @@ fn main() {
 > - The `rayon`, `proptest` and `schemars` features implicitly require `std`.
 > - The `nightly` feature requires a nightly compiler.
 
-## Sponsor
+## Sponsors
 
-[![Servo](assets/servo.png)](https://servo.org/)
+<!-- markdownlint-disable MD033 -->
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://servo.org/">
+        <img src="assets/servo.png" width="128" height="128" alt="Servo logo">
+      </a><br>
+      <a href="https://servo.org/"><strong>Servo</strong></a>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://github.com/seferino-fernandez/">
+        <img src="assets/seferino.jpeg" width="128" height="128" alt="Seferino Fernández">
+      </a><br>
+      <a href="https://github.com/seferino-fernandez/"><strong>Seferino Fernández</strong></a>
+    </td>
+  </tr>
+</table>
+<!-- markdownlint-enable MD033 -->
