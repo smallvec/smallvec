@@ -344,3 +344,40 @@ fn debug_output_of_extract_if() {
     assert_eq!(iterator.next(), Some(1));
     assert_eq!(format!("{iterator:?}"), "ExtractIf([2, 3, 4])");
 }
+
+#[test]
+fn dedup_by_panic_keeps_the_unreached_elements() {
+    // Duplicates found before the panic stay removed, and the element the
+    // closure panicked on and everything after it are kept, matching
+    // `Vec::dedup_by`. Both the inline and the spilled shapes.
+    for items in [&[1, 1, 2, 2, 3, 3][..], &[1, 1, 2, 2, 3, 3, 4, 4][..]] {
+        let mut v: SmallVec<i32, 2> = items.iter().copied().collect();
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            v.dedup_by(|later, earlier| {
+                if *later == 3 {
+                    panic!("boom");
+                }
+                later == earlier
+            });
+        }));
+        assert!(result.is_err());
+        let mut want = vec![1, 2, 3, 3];
+        if items.len() > 6 {
+            want.extend([4, 4]);
+        }
+        assert_eq!(v.as_ref(), want);
+    }
+
+    // A panic before the first duplicate leaves the vector untouched.
+    let mut v: SmallVec<i32, 2> = SmallVec::from([1, 2, 3, 3]);
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        v.dedup_by(|later, _earlier| {
+            if *later == 2 {
+                panic!("boom");
+            }
+            false
+        });
+    }));
+    assert!(result.is_err());
+    assert_eq!(v.as_ref(), [1, 2, 3, 3]);
+}

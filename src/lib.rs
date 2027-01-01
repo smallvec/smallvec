@@ -119,8 +119,7 @@ use {
             copy,
             copy_nonoverlapping,
             drop_in_place,
-            slice_from_raw_parts_mut,
-            swap
+            slice_from_raw_parts_mut
         },
         slice::{
             Iter,
@@ -1327,7 +1326,9 @@ impl<Item, const INLINE: usize, Heap: Allocator> SmallVec<Item, INLINE, Heap> {
     /// keeping the first element in each run.
     ///
     /// The closure receives the later element first and the previous retained
-    /// element second. It may mutate both elements.
+    /// element second. It may mutate both elements. If it panics, the vector
+    /// remains valid, duplicates already found are removed, and the elements
+    /// it had not reached are kept, as with `Vec::dedup_by`.
     #[inline]
     pub fn dedup_by<F>(&mut self, mut same_bucket: F)
     where F: FnMut(&mut Item, &mut Item) -> bool {
@@ -1338,24 +1339,64 @@ impl<Item, const INLINE: usize, Heap: Allocator> SmallVec<Item, INLINE, Heap> {
             return;
         }
 
+        // Nothing is moved or dropped until the first duplicate is found,
+        // so a panic in this scan leaves the vector as it was.
         let pointer = self.as_mut_ptr();
-        let mut w: usize = 1;
+        let mut first_duplicate = 1;
+        // SAFETY: `first_duplicate` is in `1..length`, so both elements are
+        // in bounds and distinct.
+        while first_duplicate < length
+            && !same_bucket(
+                unsafe { &mut *pointer.add(first_duplicate) },
+                unsafe { &mut *pointer.add(first_duplicate - 1) }
+            )
+        {
+            first_duplicate += 1;
+        }
+        if first_duplicate == length {
+            return;
+        }
 
-        unsafe {
-            for r in 1..length {
-                let p_r = pointer.add(r);
-                let p_wm1 = pointer.add(w - 1);
-                if !same_bucket(&mut *p_r, &mut *p_wm1) {
-                    if r != w {
-                        let p_w = p_wm1.add(1);
-                        swap(p_r, p_w);
-                    }
-                    w += 1;
-                }
+        // From here the guard fills the gap left by the dropped duplicates
+        // with the elements that were not reached yet, if the closure or a
+        // drop panics.
+        let mut g = RetainGuard {
+            v: self,
+            read: first_duplicate + 1,
+            write: first_duplicate,
+            original_len: length
+        };
+        // SAFETY: `first_duplicate < length`. The guard is already in place,
+        // so a panicking drop only leaks this element.
+        unsafe { drop_in_place(pointer.add(first_duplicate)) };
+
+        while g.read < length {
+            // SAFETY: `read` is in bounds, and `write - 1` is the last
+            // retained element, which is before `read`.
+            let duplicate = same_bucket(
+                unsafe { &mut *pointer.add(g.read) },
+                unsafe { &mut *pointer.add(g.write - 1) }
+            );
+            if duplicate {
+                // Advance `read` early to avoid double drop if
+                // `drop_in_place` panicked.
+                let read = g.read;
+                g.read += 1;
+                // SAFETY: `read` is in bounds and never touched again.
+                unsafe { drop_in_place(pointer.add(read)) };
+            } else {
+                // SAFETY: `write < read`, so the slots do not overlap, and
+                // the source slot is never touched again.
+                unsafe { copy_nonoverlapping(pointer.add(g.read), pointer.add(g.write), 1) };
+                g.write += 1;
+                g.read += 1;
             }
         }
 
-        self.truncate(w);
+        // Commit the length change and defuse the guard.
+        // SAFETY: `write` is always less than or equal to `length`.
+        unsafe { g.v.set_len(g.write) };
+        _ = ManuallyDrop::new(g);
     }
 
     /// Resizes the vector to `new_len`, using `f` to create each new element.
