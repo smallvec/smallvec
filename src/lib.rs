@@ -1884,34 +1884,23 @@ impl<Item, const INLINE: usize, Heap: Allocator> SmallVec<Item, INLINE, Heap> {
     /// [`extend_from_within`]: SmallVec::extend_from_within
     unsafe fn extend_from_within_fallback(&mut self, source: Range<usize>)
     where Item: Clone {
-        let old_len = self.len();
-
         let start = source.start;
         let length = source.len();
 
         // SAFETY: The caller ensures that the vector has spare capacity
         // for at least `source.len()` elements. This implies that the loop
-        // operates on valid memory.
+        // operates on valid memory. The guard commits the length of the
+        // elements cloned so far, even if `clone` panics.
         unsafe {
             let pointer = self.as_mut_ptr();
-            let destination = pointer.add(old_len);
             let source = pointer.add(start);
 
-            let mut guard = DropGuard {
-                pointer: destination,
-                length: 0
-            };
+            let mut guard = SetLenOnDrop::new(&mut self.length);
             for i in 0..length {
                 let val = (*source.add(i)).clone();
-                destination.add(i).write(val);
-                guard.length += 1;
+                pointer.add(guard.len).write(val);
+                guard.len += 1;
             }
-            _ = ManuallyDrop::new(guard);
-        }
-
-        // SAFETY: The elements were initialized in the loop above.
-        unsafe {
-            self.length.add(length);
         }
     }
 
@@ -1928,17 +1917,14 @@ impl<Item, const INLINE: usize, Heap: Allocator> SmallVec<Item, INLINE, Heap> {
         self.reserve(count);
         // SAFETY: `reserve` guarantees room for `count` more elements.
         unsafe {
-            let destination = self.as_mut_ptr().add(self.len());
-            let mut guard = DropGuard {
-                pointer: destination,
-                length: 0
-            };
+            let pointer = self.as_mut_ptr();
+            let mut guard = SetLenOnDrop::new(&mut self.length);
             for i in 0..count {
-                destination.add(i).write(source.get_unchecked(i).clone());
-                guard.length += 1;
+                pointer
+                    .add(guard.len)
+                    .write(source.get_unchecked(i).clone());
+                guard.len += 1;
             }
-            _ = ManuallyDrop::new(guard);
-            self.length.add(count);
         }
     }
 
