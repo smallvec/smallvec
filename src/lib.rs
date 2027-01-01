@@ -1920,7 +1920,9 @@ impl<Item, const INLINE: usize, Heap: Allocator> SmallVec<Item, INLINE, Heap> {
             let pointer = self.as_mut_ptr();
             let mut guard = SetLenOnDrop::new(&mut self.length);
             for i in 0..count {
-                pointer.add(guard.len).write(source.get_unchecked(i).clone());
+                pointer
+                    .add(guard.len)
+                    .write(source.get_unchecked(i).clone());
                 guard.len += 1;
             }
         }

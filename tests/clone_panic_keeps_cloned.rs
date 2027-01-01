@@ -3,11 +3,8 @@ use {
     smallvec::SmallVec,
     std::{
         cell::Cell,
-        panic::{
-            catch_unwind,
-            AssertUnwindSafe
-        }
-    }
+        panic::{AssertUnwindSafe, catch_unwind},
+    },
 };
 
 thread_local! {
@@ -29,9 +26,13 @@ impl Clone for Bomb {
     }
 }
 
-fn values<const N: usize>(v: &SmallVec<Bomb, N>) -> Vec<u32> { v.iter().map(|b| b.0).collect() }
+fn values<const N: usize>(v: &SmallVec<Bomb, N>) -> Vec<u32> {
+    v.iter().map(|b| b.0).collect()
+}
 
-fn bombs(r: &[u32]) -> Vec<Bomb> { r.iter().copied().map(Bomb).collect() }
+fn bombs(r: &[u32]) -> Vec<Bomb> {
+    r.iter().copied().map(Bomb).collect()
+}
 
 #[test]
 fn clone_from_keeps_cloned() {
